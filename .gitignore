@@ -5,7 +5,7 @@ node_modules/
 *.tfstate
 *.tfstate.backup
 .terraform/
-*.tfvars
+#*.tfvars   #during production this is needs attention 
 terraform.tfplan
 
 # Environment files
