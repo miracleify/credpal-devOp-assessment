@@ -1,0 +1,77 @@
+name: CI Pipeline
+
+# Trigger workflow on push to main or pull request to main
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Checkout repository
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      # Step 2: Set up Node.js
+      - name: Set up Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: 20
+
+      # Step 3: Cache node_modules for faster installs
+      - name: Cache npm dependencies
+        uses: actions/cache@v3
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ hashFiles('app/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+
+      # Step 4: Install dependencies
+      - name: Install dependencies
+        run: |
+          cd app
+          npm ci
+
+      # Step 5: Run tests
+      - name: Run tests
+        run: |
+          cd app
+          npm test
+        continue-on-error: false   # Fail workflow if tests fail
+
+  docker-build-and-push:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    steps:
+      # Step 1: Checkout repository
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      # Step 2: Log in to DockerHub using token
+      - name: Log in to DockerHub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ secrets.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_TOKEN }}
+
+      # Step 3: Build Docker image (multi-stage)
+      - name: Build Docker image
+        run: |
+          docker build \
+            -t ${{ secrets.DOCKER_USERNAME }}/credpal-node-app:latest \
+            -t ${{ secrets.DOCKER_USERNAME }}/credpal-node-app:${{ github.sha }} \
+            ./app
+
+      # Step 4: Push Docker image
+      - name: Push Docker image
+        run: |
+          docker push ${{ secrets.DOCKER_USERNAME }}/credpal-node-app:latest
+          docker push ${{ secrets.DOCKER_USERNAME }}/credpal-node-app:${{ github.sha }}

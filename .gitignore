@@ -1,0 +1,15 @@
+# Node.js
+node_modules/
+
+# Terraform
+*.tfstate
+*.tfstate.backup
+.terraform/
+*.tfvars
+terraform.tfplan
+
+# Environment files
+.env
+
+# Logs
+*.log
